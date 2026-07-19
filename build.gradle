@@ -1,0 +1,23 @@
+buildscript {
+    ext {
+        kotlinVersion = '1.9.22'
+        gdxVersion = '1.12.1'
+        agpVersion = '8.2.2'
+        androidPluginVersion = '8.2.2'
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:$agpVersion"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
