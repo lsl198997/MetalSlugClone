@@ -37,17 +37,22 @@ jobs:
       # ---- 安装 Android SDK（手动方式，避免依赖第三方 action 版本） ----
       - name: Set up Android SDK
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq wget unzip
+          set -x
+          # 动态解析最新 command-line tools（硬编码版本号可能已下架 -> wget 退出码 8）
+          CMDLINE=$(curl -s https://dl.google.com/android/repository/repository2-3.xml \
+            | grep -o 'commandline-tools-linux-[0-9]*_latest.zip' | head -1)
+          if [ -z "$CMDLINE" ]; then echo "无法解析 command-line tools 下载地址"; exit 1; fi
+          echo "使用 cmdline-tools: $CMDLINE"
+          curl -fsSL -o cmdtools.zip "https://dl.google.com/android/repository/$CMDLINE"
           SDK_ROOT="$HOME/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
-          wget -q https://dl.google.com/android/repository/commandline-tools-linux-11076708_latest.zip -O cmdtools.zip
           unzip -q cmdtools.zip -d "$SDK_ROOT/cmdline-tools"
           mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          # 先接受许可证，再安装平台/构建工具
           yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           # 让 AGP 找到 SDK（防御性）
           echo "sdk.dir=$SDK_ROOT" > local.properties
 
@@ -65,7 +70,7 @@ jobs:
       # ---- 直接安装 Gradle 8.5（绕过仓库缺失的 gradle-wrapper.jar） ----
       - name: Install Gradle 8.5
         run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O gradle.zip
+          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
           unzip -q gradle.zip
           echo "$PWD/gradle-8.5/bin" >> "$GITHUB_PATH"
 
